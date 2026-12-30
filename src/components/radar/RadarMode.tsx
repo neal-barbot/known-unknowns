@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useRadarChecks } from '../../hooks/useRadarChecks'
 import { buildSymptomProgram } from '../../lib/openui-programs'
 import type { Entry, VibeStage, VibeSymptom, XPrompt } from '../../types/database'
+import { CopyButton } from '../CopyButton'
 
 const RADAR_CATS = [
   '全部',
@@ -174,6 +175,15 @@ export function RadarMode({
                     </span>
                   </label>
                 ))}
+                {stage.auditPrompt ? (
+                  <div className="audit-block">
+                    <div className="audit-head">
+                      <strong>自查提示词</strong>
+                      <CopyButton text={stage.auditPrompt} label="复制自查提示词" className="btn" />
+                    </div>
+                    <pre className="audit-prompt">{stage.auditPrompt}</pre>
+                  </div>
+                ) : null}
               </section>
             ))}
           </div>
@@ -197,15 +207,11 @@ export function RadarMode({
                     查看原帖
                   </a>
                 ) : null}
-                <button
-                  type="button"
+                <CopyButton
+                  text={xp.prompt || xp.verbatim || ''}
+                  label="复制提示词"
                   className="btn primary"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(xp.prompt || xp.verbatim || '')
-                  }}
-                >
-                  复制提示词
-                </button>
+                />
               </div>
             </article>
           ))}
@@ -228,6 +234,9 @@ function SymptomCard({
   return (
     <article className="symptom-card">
       <Renderer response={program} library={openuiLibrary} isStreaming={false} />
+      <div className="ask-row" style={{ marginTop: 10 }}>
+        <CopyButton text={symptom.fixPrompt} label="复制修复提示词" className="btn primary" />
+      </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
         {symptom.terms.map((id) => {
           const term = byId.get(id)

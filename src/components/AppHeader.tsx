@@ -1,4 +1,4 @@
-import { Moon, Sun } from 'lucide-react'
+import { Info, Moon, Sun } from 'lucide-react'
 import type { AppMode } from '../types/database'
 import { ModeSwitch } from './ModeSwitch'
 
@@ -7,11 +7,13 @@ export function AppHeader({
   onModeChange,
   night,
   onToggleTheme,
+  onOpenCredits,
 }: {
   mode: AppMode
   onModeChange: (mode: AppMode) => void
   night: boolean
   onToggleTheme: () => void
+  onOpenCredits: () => void
 }) {
   return (
     <header className="app-header">
@@ -21,6 +23,14 @@ export function AppHeader({
       </div>
       <ModeSwitch mode={mode} onChange={onModeChange} />
       <div className="header-actions">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="资料来源与许可"
+          onClick={onOpenCredits}
+        >
+          <Info size={16} />
+        </button>
         <button
           type="button"
           className="icon-btn"

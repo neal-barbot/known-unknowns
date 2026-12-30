@@ -1,10 +1,28 @@
 import { Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import type { Database, Entry } from '../../types/database'
+import type { Database, Entry, TopicSection } from '../../types/database'
 import { filterEntries } from '../../lib/search'
+import { EntrySources } from '../EntrySources'
 import { OpenUILangPanel } from '../OpenUILangPanel'
 import { SandboxPair } from '../SandboxPair'
+
+type TopicKey = string
+
+function topicKey(section: string, name: string): TopicKey {
+  return `${section}::${name}`
+}
+
+function flattenTopics(sections: TopicSection[]) {
+  return sections.flatMap(([section, items]) =>
+    items.map(([name, ids]) => ({
+      key: topicKey(section, name),
+      section,
+      name,
+      ids,
+    })),
+  )
+}
 
 export function DictionaryMode({
   data,
@@ -14,6 +32,7 @@ export function DictionaryMode({
   selectedId,
   onSelect,
   onOpenGallery,
+  onOpenCredits,
 }: {
   data: Database
   entries: Entry[]
@@ -22,22 +41,44 @@ export function DictionaryMode({
   selectedId: string | null
   onSelect: (id: string) => void
   onOpenGallery: (id: string) => void
+  onOpenCredits?: () => void
 }) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<string | null>(null)
   const [group, setGroup] = useState<number | null>(null)
+  const [sourceId, setSourceId] = useState<string | null>(null)
+  const [topic, setTopic] = useState<TopicKey | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
+  const topics = useMemo(() => flattenTopics(data.topics ?? []), [data.topics])
+  const topicIds = useMemo(() => {
+    if (!topic) return null
+    const hit = topics.find((t) => t.key === topic)
+    return hit ? new Set(hit.ids) : null
+  }, [topic, topics])
+
   const filtered = useMemo(
-    () => filterEntries(entries, { query, category, group, sourceId: null }),
-    [entries, query, category, group],
+    () =>
+      filterEntries(entries, {
+        query,
+        category,
+        group,
+        sourceId,
+        topicIds,
+      }),
+    [entries, query, category, group, sourceId, topicIds],
   )
 
-  const selected = selectedId ? byId.get(selectedId) : filtered[0]
+  const selectedInFilter = selectedId
+    ? filtered.find((e) => e.id === selectedId)
+    : undefined
+  const selected = selectedInFilter ?? filtered[0]
 
   useEffect(() => {
-    if (!selectedId && filtered[0]) onSelect(filtered[0].id)
+    if (filtered[0] && (!selectedId || !filtered.some((e) => e.id === selectedId))) {
+      onSelect(filtered[0].id)
+    }
   }, [filtered, selectedId, onSelect])
 
   useEffect(() => {
@@ -50,11 +91,9 @@ export function DictionaryMode({
         inputRef.current?.focus()
         inputRef.current?.select()
       }
-      if (e.key === 'Escape') {
-        if (document.activeElement === inputRef.current) {
-          setQuery('')
-          inputRef.current?.blur()
-        }
+      if (e.key === 'Escape' && document.activeElement === inputRef.current) {
+        setQuery('')
+        inputRef.current?.blur()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -138,6 +177,50 @@ export function DictionaryMode({
             </button>
           ))}
         </div>
+        <div className="filter-row" aria-label="开发专题">
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={topic == null}
+            onClick={() => setTopic(null)}
+          >
+            全部专题
+          </button>
+          {topics.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              className="chip"
+              aria-pressed={topic === t.key}
+              title={`${t.section} · ${t.name}`}
+              onClick={() => setTopic(t.key)}
+            >
+              {t.name}
+            </button>
+          ))}
+        </div>
+        <div className="filter-row" aria-label="资料来源">
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={sourceId == null}
+            onClick={() => setSourceId(null)}
+          >
+            全部来源
+          </button>
+          {data.sources.map((source) => (
+            <button
+              key={source.id}
+              type="button"
+              className="chip"
+              aria-pressed={sourceId === source.id}
+              title={`${source.name} · ${source.license}`}
+              onClick={() => setSourceId(source.id)}
+            >
+              {source.name.replace(/ · .*$/, '')}
+            </button>
+          ))}
+        </div>
         <div className="entry-list" ref={listRef}>
           <div
             style={{
@@ -202,6 +285,12 @@ export function DictionaryMode({
               </span>
             </div>
             <OpenUILangPanel entry={selected} />
+            {selected.example ? (
+              <div className="entry-block">
+                <h3>实战例子</h3>
+                <p>{selected.example}</p>
+              </div>
+            ) : null}
             {selected.contrast ? (
               <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 16 }}>
                 <strong style={{ color: 'var(--ink)' }}>对比：</strong>
@@ -226,6 +315,11 @@ export function DictionaryMode({
                 })}
               </div>
             ) : null}
+            <EntrySources
+              entry={selected}
+              sources={data.sources}
+              onOpenCredits={onOpenCredits}
+            />
             <SandboxPair entry={selected} night={night} />
           </>
         ) : (

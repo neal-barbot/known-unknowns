@@ -101,14 +101,17 @@ export type VibeStage = {
   auditPrompt: string
 }
 
+/** [sectionName, [[topicName, entryIds], ...]] */
+export type TopicSection = [string, [string, string[]][]]
+
 export type Database = {
-  topics: unknown[]
-  officialTopics?: unknown[]
+  topics: TopicSection[]
+  officialTopics?: TopicSection[]
   officialNames?: Record<string, string>
   entries: Entry[]
   sources: Source[]
   categories: [string, string[]][]
-  licenses?: Record<string, string>
+  licenses?: Record<string, string | [string, string]>
   xPrompts: XPrompt[]
   vibeSymptoms: VibeSymptom[]
   vibeStages: VibeStage[]

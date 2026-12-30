@@ -28,6 +28,7 @@ export function SandboxPair({
   const [plain, setPlain] = useState('')
   const [pro, setPro] = useState('')
   const [showCode, setShowCode] = useState(editable)
+  const [runKey, setRunKey] = useState(0)
 
   useEffect(() => {
     if (!demo) return
@@ -40,6 +41,7 @@ export function SandboxPair({
     }
     setPlain(stored?.plain ?? defaults.plain)
     setPro(stored?.pro ?? defaults.pro)
+    setRunKey((k) => k + 1)
   }, [entry, demo])
 
   if (!demo) return null
@@ -62,7 +64,10 @@ export function SandboxPair({
     }
     setPlain(defaults.plain)
     setPro(defaults.pro)
+    setRunKey((k) => k + 1)
   }
+
+  const rerun = () => setRunKey((k) => k + 1)
 
   return (
     <section className="live-sandbox">
@@ -70,14 +75,7 @@ export function SandboxPair({
         <button type="button" className="btn" onClick={() => setShowCode((v) => !v)}>
           {showCode ? '收起代码' : '编辑代码'}
         </button>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            setPlain((p) => p)
-            setPro((p) => p)
-          }}
-        >
+        <button type="button" className="btn" onClick={rerun} data-testid="sandbox-rerun">
           重新运行
         </button>
         <button type="button" className="btn" onClick={reset}>
@@ -89,17 +87,21 @@ export function SandboxPair({
       </div>
       <div className="sandbox-grid">
         <SandboxSide
+          key={`plain-${runKey}`}
           label={demo.plainLabel || '大白话 / 仅场景'}
           code={plain}
           night={night}
           showCode={showCode}
+          runKey={runKey}
           onChange={(v) => persist('plain', v)}
         />
         <SandboxSide
+          key={`pro-${runKey}`}
           label={demo.proLabel || '专业术语'}
           code={pro}
           night={night}
           showCode={showCode}
+          runKey={runKey}
           onChange={(v) => persist('pro', v)}
         />
       </div>
@@ -112,27 +114,35 @@ function SandboxSide({
   code,
   night,
   showCode,
+  runKey,
   onChange,
 }: {
   label: string
   code: string
   night: boolean
   showCode: boolean
+  runKey: number
   onChange: (value: string) => void
 }) {
-  const [srcdoc, setSrcdoc] = useState('')
+  const [srcdoc, setSrcdoc] = useState(() => sandboxDoc(code, night))
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setSrcdoc(sandboxDoc(code, night))
-    }, 180)
+    }, runKey === 0 ? 180 : 0)
     return () => window.clearTimeout(timer)
-  }, [code, night])
+  }, [code, night, runKey])
 
   return (
     <div className="sandbox-col">
       <div className="sandbox-badge">{label}</div>
-      <iframe title={label} sandbox="allow-scripts" srcDoc={srcdoc} />
+      <iframe
+        key={runKey}
+        title={label}
+        sandbox="allow-scripts"
+        srcDoc={srcdoc}
+        data-run-key={runKey}
+      />
       {showCode ? (
         <textarea
           className="sandbox-code"
