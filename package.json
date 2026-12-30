@@ -1,0 +1,35 @@
+{
+  "name": "known-unknowns",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "sync:data": "node scripts/sync-database.mjs",
+    "preview:pages": "vite preview --base /known-unknowns/"
+  },
+  "dependencies": {
+    "@openuidev/react-headless": "^0.20.8",
+    "@openuidev/react-lang": "^1.4.3",
+    "@openuidev/react-ui": "^0.20.8",
+    "@tanstack/react-virtual": "^3.15.5",
+    "lucide-react": "^1.97.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7",
+    "zustand": "^4.5.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.98.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5"
+  }
+}
