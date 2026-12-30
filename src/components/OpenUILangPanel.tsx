@@ -1,60 +1,89 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Renderer } from '@openuidev/react-lang'
-import { openuiLibrary, openuiPromptOptions } from '@openuidev/react-ui'
-import type { Entry } from '../types/database'
+import { Renderer, type ActionEvent, type OpenUIError } from '@openuidev/react-lang'
+import type { Database, Entry } from '../types/database'
+import { handleDomainAction } from '../openui/handle-action'
+import { knownUnknownsLibrary } from '../openui/library'
+import {
+  loadByokConfig,
+  saveByokConfig,
+} from '../openui/persistence'
+import { buildWorkbenchSystemPrompt } from '../openui/prompt'
+import { createToolProvider } from '../openui/tool-provider'
 import {
   buildCompareProgram,
-  buildDefaultAskPrompt,
   buildTermCardProgram,
 } from '../lib/openui-programs'
 
-type Tab = 'view' | 'source' | 'ask'
+type Tab = 'view' | 'source' | 'ask' | 'prompt'
 
-export function OpenUILangPanel({ entry }: { entry: Entry }) {
+export function OpenUILangPanel({
+  entry,
+  data,
+  byId,
+}: {
+  entry: Entry
+  data: Database
+  byId: Map<string, Entry>
+}) {
   const defaultProgram = useMemo(() => buildTermCardProgram(entry), [entry])
   const [tab, setTab] = useState<Tab>('view')
   const [source, setSource] = useState(defaultProgram)
   const [ask, setAsk] = useState('')
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem('ou_byok') || '')
-  const [baseUrl, setBaseUrl] = useState(
-    () => localStorage.getItem('ou_base') || 'https://api.openai.com/v1',
-  )
-  const [model, setModel] = useState(
-    () => localStorage.getItem('ou_model') || 'gpt-4o-mini',
-  )
+  const [byok, setByok] = useState(loadByokConfig)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [runtimeErrors, setRuntimeErrors] = useState<OpenUIError[]>([])
+  const [epoch, setEpoch] = useState(0)
+  const tools = useMemo(() => createToolProvider(data, byId), [data, byId])
+  const systemPrompt = useMemo(() => buildWorkbenchSystemPrompt(), [])
 
   useEffect(() => {
     setSource(buildTermCardProgram(entry))
     setTab('view')
     setError(null)
+    setRuntimeErrors([])
+    setEpoch((n) => n + 1)
   }, [entry.id])
 
+  const onAction = async (event: ActionEvent) => {
+    const result = await handleDomainAction(event, tools)
+    if (result.kind === 'to_assistant') {
+      setAsk(result.message)
+      setTab('ask')
+      setError(
+        '@ToAssistant 已捕获用户意图与上下文。提供 BYOK Key 后可生成新视图；词典本身仍离线可用。',
+      )
+    }
+    if (result.kind === 'radar_changed') setEpoch((n) => n + 1)
+  }
+
   const runAsk = async () => {
-    if (!apiKey.trim()) {
-      setError('可选：填入 OpenAI 兼容 API Key 后即可生成动态 OpenUI 视图。词典/画廊/症状无需 Key。')
+    if (!byok.apiKey.trim()) {
+      setError(
+        '可选：填入 OpenAI 兼容 API Key 后即可生成动态 OpenUI 视图。词典/画廊/症状无需 Key。',
+      )
       return
     }
     setBusy(true)
     setError(null)
-    localStorage.setItem('ou_byok', apiKey.trim())
-    localStorage.setItem('ou_base', baseUrl.trim())
-    localStorage.setItem('ou_model', model.trim())
+    saveByokConfig({
+      apiKey: byok.apiKey.trim(),
+      baseUrl: byok.baseUrl.trim(),
+      model: byok.model.trim(),
+    })
     try {
-      const system = buildDefaultAskPrompt(openuiLibrary.prompt(openuiPromptOptions))
-      const user = `词条：${entry.en} / ${entry.zh}\n简介：${entry.brief}\n对比：${JSON.stringify(entry.effectCompare)}\n用户问题：${ask || '用 OpenUI Lang 可视化这个术语的大白话 vs 专业术语差异'}`
-      const res = await fetch(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
+      const user = `词条：${entry.en} / ${entry.zh}\n简介：${entry.brief}\n对比：${JSON.stringify(entry.effectCompare)}\n用户问题：${ask || '用领域组件可视化这个术语的大白话 vs 专业术语差异，并附 LiveSandbox'}`
+      const res = await fetch(`${byok.baseUrl.replace(/\/$/, '')}/chat/completions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey.trim()}`,
+          Authorization: `Bearer ${byok.apiKey.trim()}`,
         },
         body: JSON.stringify({
-          model: model.trim(),
+          model: byok.model.trim(),
           temperature: 0.2,
           messages: [
-            { role: 'system', content: system },
+            { role: 'system', content: systemPrompt },
             { role: 'user', content: user },
           ],
         }),
@@ -64,6 +93,7 @@ export function OpenUILangPanel({ entry }: { entry: Entry }) {
       const content = json.choices?.[0]?.message?.content
       if (!content) throw new Error('Empty model response')
       setSource(String(content))
+      setEpoch((n) => n + 1)
       setTab('view')
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -82,6 +112,7 @@ export function OpenUILangPanel({ entry }: { entry: Entry }) {
               ['view', '渲染'],
               ['source', '源码 / 实时编辑'],
               ['ask', 'BYOK 生成'],
+              ['prompt', 'System Prompt'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -98,14 +129,28 @@ export function OpenUILangPanel({ entry }: { entry: Entry }) {
       </div>
       <div className="openui-panel-body">
         {tab === 'view' ? (
-          <Renderer
-            response={source}
-            library={openuiLibrary}
-            isStreaming={false}
-            onError={(errs) => {
-              if (errs?.length) console.warn('OpenUI Lang', errs)
-            }}
-          />
+          <>
+            {runtimeErrors.length > 0 ? (
+              <div className="workbench-runtime-errors" role="alert">
+                {runtimeErrors.map((e, i) => (
+                  <div key={i}>
+                    [{e.source}/{e.code}] {e.message}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            <Renderer
+              key={epoch}
+              response={source}
+              library={knownUnknownsLibrary}
+              isStreaming={false}
+              toolProvider={tools}
+              onAction={(e) => void onAction(e)}
+              onError={(errs) =>
+                setRuntimeErrors((errs || []).filter((e) => e.severity !== 'warning'))
+              }
+            />
+          </>
         ) : null}
         {tab === 'source' ? (
           <div className="ask-box">
@@ -131,7 +176,14 @@ export function OpenUILangPanel({ entry }: { entry: Entry }) {
               >
                 仅对比视图
               </button>
-              <button type="button" className="btn primary" onClick={() => setTab('view')}>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => {
+                  setEpoch((n) => n + 1)
+                  setTab('view')
+                }}
+              >
                 应用并渲染
               </button>
             </div>
@@ -148,19 +200,19 @@ export function OpenUILangPanel({ entry }: { entry: Entry }) {
               <input
                 type="password"
                 placeholder="API Key（仅保存在本机）"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
+                value={byok.apiKey}
+                onChange={(e) => setByok((s) => ({ ...s, apiKey: e.target.value }))}
                 autoComplete="off"
               />
               <input
                 placeholder="Base URL"
-                value={baseUrl}
-                onChange={(e) => setBaseUrl(e.target.value)}
+                value={byok.baseUrl}
+                onChange={(e) => setByok((s) => ({ ...s, baseUrl: e.target.value }))}
               />
               <input
                 placeholder="Model"
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
+                value={byok.model}
+                onChange={(e) => setByok((s) => ({ ...s, model: e.target.value }))}
               />
               <button type="button" className="btn primary" disabled={busy} onClick={runAsk}>
                 {busy ? '生成中…' : '生成视图'}
@@ -173,6 +225,17 @@ export function OpenUILangPanel({ entry }: { entry: Entry }) {
                 词典、画廊与症状雷达 100% 静态可用；此框仅在你提供自备 Key 时调用模型。
               </p>
             )}
+          </div>
+        ) : null}
+        {tab === 'prompt' ? (
+          <div className="ask-box">
+            <textarea
+              className="openui-source"
+              readOnly
+              value={systemPrompt}
+              spellCheck={false}
+              aria-label="Official system prompt"
+            />
           </div>
         ) : null}
       </div>

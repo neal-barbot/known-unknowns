@@ -117,4 +117,4 @@ export type Database = {
   vibeStages: VibeStage[]
 }
 
-export type AppMode = 'dict' | 'gallery' | 'radar'
+export type AppMode = 'dict' | 'gallery' | 'radar' | 'workbench'
