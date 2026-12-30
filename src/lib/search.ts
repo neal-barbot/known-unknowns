@@ -34,11 +34,15 @@ export function filterEntries(
     category: string | null
     group: number | null
     sourceId: string | null
+    topicIds?: Set<string> | null
   },
 ): Entry[] {
-  const { query, category, group, sourceId } = opts
+  const { query, category, group, sourceId, topicIds } = opts
   let list = entries
 
+  if (topicIds) {
+    list = list.filter((e) => topicIds.has(e.id))
+  }
   if (group != null) {
     list = list.filter((e) => e.group === group)
   }

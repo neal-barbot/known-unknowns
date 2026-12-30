@@ -1,6 +1,7 @@
 import { ThemeProvider } from '@openuidev/react-ui'
 import { useCallback, useState } from 'react'
 import { AppHeader } from './components/AppHeader'
+import { CreditsModal } from './components/CreditsModal'
 import { DictionaryMode } from './components/dictionary/DictionaryMode'
 import { GalleryMode } from './components/gallery/GalleryMode'
 import { RadarMode } from './components/radar/RadarMode'
@@ -14,6 +15,7 @@ export default function App() {
   const [mode, setMode] = useState<AppMode>('dict')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [galleryFocus, setGalleryFocus] = useState<string | null>(null)
+  const [creditsOpen, setCreditsOpen] = useState(false)
 
   const openGallery = useCallback((id: string) => {
     setGalleryFocus(id)
@@ -45,6 +47,7 @@ export default function App() {
           }}
           night={night}
           onToggleTheme={toggle}
+          onOpenCredits={() => setCreditsOpen(true)}
         />
         <main className="app-main">
           {mode === 'dict' ? (
@@ -56,6 +59,7 @@ export default function App() {
               selectedId={selectedId}
               onSelect={setSelectedId}
               onOpenGallery={openGallery}
+              onOpenCredits={() => setCreditsOpen(true)}
             />
           ) : null}
           {mode === 'gallery' ? (
@@ -77,6 +81,13 @@ export default function App() {
             />
           ) : null}
         </main>
+        {creditsOpen ? (
+          <CreditsModal
+            data={data}
+            entryCount={entries.length}
+            onClose={() => setCreditsOpen(false)}
+          />
+        ) : null}
       </div>
     </ThemeProvider>
   )
