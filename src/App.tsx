@@ -1,12 +1,14 @@
 import { ThemeProvider } from '@openuidev/react-ui'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AppHeader } from './components/AppHeader'
 import { CreditsModal } from './components/CreditsModal'
 import { DictionaryMode } from './components/dictionary/DictionaryMode'
 import { GalleryMode } from './components/gallery/GalleryMode'
 import { RadarMode } from './components/radar/RadarMode'
+import { WorkbenchMode } from './components/workbench/WorkbenchMode'
 import { useDatabase } from './hooks/useDatabase'
 import { useTheme } from './hooks/useTheme'
+import { setOpenUIHost } from './openui/host'
 import type { AppMode } from './types/database'
 
 export default function App() {
@@ -26,6 +28,21 @@ export default function App() {
     setSelectedId(id)
     setMode('dict')
   }, [])
+
+  const openCredits = useCallback(() => setCreditsOpen(true), [])
+
+  useEffect(() => {
+    if (db.status !== 'ready') return
+    setOpenUIHost({
+      data: db.data,
+      byId: db.byId,
+      night,
+      handlers: {
+        onOpenTerm: openDict,
+        onOpenCredits: openCredits,
+      },
+    })
+  }, [db, night, openDict, openCredits])
 
   if (db.status === 'loading') {
     return <div className="loading-screen">加载术语数据库…</div>
@@ -47,7 +64,7 @@ export default function App() {
           }}
           night={night}
           onToggleTheme={toggle}
-          onOpenCredits={() => setCreditsOpen(true)}
+          onOpenCredits={openCredits}
         />
         <main className="app-main">
           {mode === 'dict' ? (
@@ -59,7 +76,7 @@ export default function App() {
               selectedId={selectedId}
               onSelect={setSelectedId}
               onOpenGallery={openGallery}
-              onOpenCredits={() => setCreditsOpen(true)}
+              onOpenCredits={openCredits}
             />
           ) : null}
           {mode === 'gallery' ? (
@@ -78,6 +95,15 @@ export default function App() {
               xPrompts={data.xPrompts}
               byId={byId}
               onOpenEntry={openDict}
+            />
+          ) : null}
+          {mode === 'workbench' ? (
+            <WorkbenchMode
+              data={data}
+              byId={byId}
+              night={night}
+              onOpenEntry={openDict}
+              onOpenCredits={openCredits}
             />
           ) : null}
         </main>

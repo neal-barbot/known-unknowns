@@ -1,29 +1,36 @@
 # 探索已知的未知
 
-面向 Vibe Coding 与软件工程实践的 **软件开发与 AI 术语词典**、**交互灵感画廊** 与 **症状反查 / 盲区雷达**。本仓库已用 [OpenUI](https://www.openui.com/docs)（`@openuidev/react-ui` + `@openuidev/react-lang`）重建为 React + TypeScript + Vite 应用。
+面向 Vibe Coding 与软件工程实践的 **软件开发与 AI 术语词典**、**交互灵感画廊**、**症状反查 / 盲区雷达**，以及原生 **AI 工作台（OpenUI）**。本仓库基于 [OpenUI](https://www.openui.com/docs) 1.4.3（`@openuidev/react-ui` + `@openuidev/react-lang` + `@openuidev/lang-core`）重建为 React + TypeScript + Vite 应用。
 
 - **在线访问（GitHub Pages）**：`https://neal-barbot.github.io/known-unknowns/`
-- **词典模式**：1,356 个术语，即时搜索（`/` / `⌘K`），分类筛选，大白话 vs 专业术语横向对比，OpenUI Lang 渲染与实时编辑
+- **词典模式**：1,356 个术语，即时搜索（`/` / `⌘K`），分类 / 主题 / 来源筛选，领域组件 `TermCompareCard` + `LiveSandbox` + `PromptBuilder`
 - **灵感画廊**：全部词条可编辑 iframe 沙盒（34 精修 + 生成演示），框架切换与 AI 提示词复制
 - **症状与盲区**：44 症状反查、6 阶段 / 30 项盲区清单（`localStorage`）、15 条 X 提示词
+- **AI 工作台（OpenUI）**：`$variables` · `Query()` · `Mutation()` · `@ToAssistant` 闭环；内置预设零 API Key，BYOK 时流式生成 / editMode 增量编辑
 
 ## 架构概览
 
 ```
 src/
-  components/     # 词典 / 画廊 / 症状 UI + OpenUI Lang 面板
-  hooks/          # 数据加载、主题、盲区勾选
+  openui/
+    library.ts          # openuiChatLibrary.extend · 领域组件库（模块级单例）
+    components/         # TermCompareCard / LiveSandbox / SymptomCard / RadarChecklist / PromptBuilder
+    tools.ts            # ToolSpec（search_terms / get_term / … / toggle_radar_item）
+    tool-provider.ts    # 本地 toolProvider（database.json + localStorage）
+    prompt.ts           # generateSystemPrompt + 完整 PromptOptions
+    presets.ts          # 工作台内置 OpenUI Lang 预设
+  components/
+    workbench/          # AI 工作台 UI + inspector（System Prompt / Lang）
+    dictionary|gallery|radar/
   lib/
-    demo-engine.js      # 从 legacy 移植的演示生成引擎
-    openui-programs.ts  # 词条 / 症状的 OpenUI Lang 程序
-    search.ts           # 规范化与排序搜索
-  styles/app.css  # 应用壳层样式（叠加 OpenUI tokens）
-public/data/database.json   # 静态术语库（零 API Key 可用）
-legacy/index.html           # 原始单文件站点，供数据同步
-scripts/sync-database.mjs   # 从 legacy HTML 重新导出 JSON
+    demo-engine.js      # 演示生成引擎（LiveSandbox 复用）
+    openui-programs.ts  # 词典/症状静态 OpenUI Lang 程序
+public/data/database.json
+legacy/index.html
+scripts/sync-database.mjs
 ```
 
-UI 壳层使用 OpenUI `ThemeProvider`；词条卡片、对比视图与症状诊断通过 `@openuidev/react-lang` 的 `<Renderer>` 渲染 OpenUI Lang。可选 BYOK（OpenAI 兼容）生成动态视图，但词典 / 画廊 / 症状雷达完全静态运行。
+常规筛选、框架切换、盲区勾选、术语切换由 OpenUI 反应式运行时在本地执行（零 LLM）。仅在需要新的智能综合 / UI 生成时，才通过 BYOK 调用模型。
 
 ## 本地开发
 

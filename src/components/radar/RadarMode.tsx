@@ -1,8 +1,9 @@
 import { Renderer } from '@openuidev/react-lang'
-import { openuiLibrary } from '@openuidev/react-ui'
 import { useMemo, useState } from 'react'
 import { useRadarChecks } from '../../hooks/useRadarChecks'
 import { buildSymptomProgram } from '../../lib/openui-programs'
+import { handleDomainAction } from '../../openui/handle-action'
+import { knownUnknownsLibrary } from '../../openui/library'
 import type { Entry, VibeStage, VibeSymptom, XPrompt } from '../../types/database'
 import { CopyButton } from '../CopyButton'
 
@@ -230,10 +231,28 @@ function SymptomCard({
   byId: Map<string, Entry>
   onOpenEntry: (id: string) => void
 }) {
-  const program = useMemo(() => buildSymptomProgram(symptom), [symptom])
+  const program = useMemo(() => {
+    const labels = symptom.terms.map((id) => {
+      const term = byId.get(id)
+      return { id, label: term?.en ?? id }
+    })
+    // Prefer host-resolved labels inside the Lang program
+    void labels
+    return buildSymptomProgram({
+      ...symptom,
+      terms: symptom.terms,
+    })
+  }, [symptom, byId])
   return (
     <article className="symptom-card">
-      <Renderer response={program} library={openuiLibrary} isStreaming={false} />
+      <Renderer
+        response={program}
+        library={knownUnknownsLibrary}
+        isStreaming={false}
+        onAction={(e) => {
+          void handleDomainAction(e)
+        }}
+      />
       <div className="ask-row" style={{ marginTop: 10 }}>
         <CopyButton text={symptom.fixPrompt} label="复制修复提示词" className="btn primary" />
       </div>

@@ -5,7 +5,6 @@ import type { Database, Entry, TopicSection } from '../../types/database'
 import { filterEntries } from '../../lib/search'
 import { EntrySources } from '../EntrySources'
 import { OpenUILangPanel } from '../OpenUILangPanel'
-import { SandboxPair } from '../SandboxPair'
 
 type TopicKey = string
 
@@ -28,7 +27,6 @@ export function DictionaryMode({
   data,
   entries,
   byId,
-  night,
   selectedId,
   onSelect,
   onOpenGallery,
@@ -37,7 +35,7 @@ export function DictionaryMode({
   data: Database
   entries: Entry[]
   byId: Map<string, Entry>
-  night: boolean
+  night?: boolean
   selectedId: string | null
   onSelect: (id: string) => void
   onOpenGallery: (id: string) => void
@@ -284,43 +282,12 @@ export function DictionaryMode({
                 {filtered.length.toLocaleString()} 条结果
               </span>
             </div>
-            <OpenUILangPanel entry={selected} />
-            {selected.example ? (
-              <div className="entry-block">
-                <h3>实战例子</h3>
-                <p>{selected.example}</p>
-              </div>
-            ) : null}
-            {selected.contrast ? (
-              <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 16 }}>
-                <strong style={{ color: 'var(--ink)' }}>对比：</strong>
-                {selected.contrast}
-              </p>
-            ) : null}
-            {selected.related?.length ? (
-              <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {selected.related.map((id) => {
-                  const rel = byId.get(id)
-                  if (!rel) return null
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      className="chip"
-                      onClick={() => onSelect(id)}
-                    >
-                      {rel.en}
-                    </button>
-                  )
-                })}
-              </div>
-            ) : null}
+            <OpenUILangPanel entry={selected} data={data} byId={byId} />
             <EntrySources
               entry={selected}
               sources={data.sources}
               onOpenCredits={onOpenCredits}
             />
-            <SandboxPair entry={selected} night={night} />
           </>
         ) : (
           <div className="empty-state">选择左侧词条开始探索</div>
