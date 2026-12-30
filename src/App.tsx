@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@openuidev/react-ui'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useLayoutEffect, useState } from 'react'
 import { AppHeader } from './components/AppHeader'
 import { CreditsModal } from './components/CreditsModal'
 import { DictionaryMode } from './components/dictionary/DictionaryMode'
@@ -31,7 +31,7 @@ export default function App() {
 
   const openCredits = useCallback(() => setCreditsOpen(true), [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (db.status !== 'ready') return
     setOpenUIHost({
       data: db.data,

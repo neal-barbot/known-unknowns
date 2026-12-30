@@ -56,8 +56,7 @@ export function RadarMode({
       <div className="radar-hero">
         <h1>症状与盲区</h1>
         <p>
-          从 Vibe Coding 踩坑症状反查专业术语，对照 6 阶段盲区清单持续清点「未知的未知」，并收藏 15 条精选
-          X 提示词。
+          从踩坑症状反查专业术语，对照 6 阶段盲区清单持续清点「未知的未知」，并收藏精选提示词。
         </p>
       </div>
 
@@ -83,128 +82,130 @@ export function RadarMode({
 
       {tab === 'symptoms' ? (
         <>
-          <div className="gallery-tools">
+          <div className="gallery-tools radar-tools">
             <input
+              className="radar-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="搜索症状关键词"
               aria-label="搜索症状"
-              style={{
-                height: 32,
-                borderRadius: 999,
-                border: '1px solid var(--line)',
-                background: 'var(--bg-elevated)',
-                padding: '0 12px',
-                minWidth: 180,
-              }}
             />
-            {RADAR_CATS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className="chip"
-                aria-pressed={cat === c}
-                onClick={() => setCat(c)}
-              >
-                {c}
-              </button>
-            ))}
-            <span style={{ color: 'var(--muted)', fontSize: 12 }}>
-              {filteredSymptoms.length} 条
-            </span>
+            <div className="gallery-cat-scroll">
+              {RADAR_CATS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className="chip"
+                  aria-pressed={cat === c}
+                  onClick={() => setCat(c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+            <span className="gallery-count">{filteredSymptoms.length} 条</span>
           </div>
           <div className="symptom-grid">
             {filteredSymptoms.map((s) => (
-              <SymptomCard
-                key={s.id}
-                symptom={s}
-                byId={byId}
-                onOpenEntry={onOpenEntry}
-              />
+              <SymptomCardView key={s.id} symptom={s} byId={byId} />
             ))}
           </div>
         </>
       ) : null}
 
       {tab === 'map' ? (
-        <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+        <div className="radar-map">
+          <div className="radar-map-head">
             <strong>
               盲区自检进度 {count}/{totalItems}
             </strong>
-            <span style={{ color: 'var(--muted)' }}>{progress}%</span>
+            <span>{progress}%</span>
           </div>
           <div className="progress" aria-hidden="true">
             <span style={{ width: `${progress}%` }} />
           </div>
-          <div style={{ display: 'grid', gap: 14 }}>
-            {stages.map((stage) => (
-              <section key={stage.id} className="stage-card">
-                <h3 style={{ margin: '0 0 4px' }}>
-                  {stage.no}. {stage.title}
-                </h3>
-                <p style={{ margin: '0 0 8px', color: 'var(--muted)', fontSize: 13 }}>
-                  {stage.when}
-                </p>
-                {stage.items.map((item) => (
-                  <label key={item.id} className="check-item">
-                    <input
-                      type="checkbox"
-                      checked={checked.has(item.id)}
-                      onChange={() => toggle(item.id)}
-                    />
-                    <span>
-                      <strong>{item.title}</strong>
-                      <div style={{ color: 'var(--muted)', fontSize: 13, marginTop: 4 }}>
-                        {item.pitfall}
-                      </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                        {item.terms.map((id) => {
-                          const term = byId.get(id)
-                          return (
-                            <button
-                              key={id}
-                              type="button"
-                              className="chip"
-                              onClick={() => onOpenEntry(id)}
-                            >
-                              {term?.en ?? id}
-                            </button>
-                          )
-                        })}
-                      </div>
+          <div className="radar-stage-grid">
+            {stages.map((stage) => {
+              const stageChecked = stage.items.filter((item) => checked.has(item.id)).length
+              return (
+                <section key={stage.id} className="stage-card">
+                  <div className="stage-card-head">
+                    <h3>
+                      {stage.no}. {stage.title}
+                    </h3>
+                    <span className="stage-count">
+                      {stageChecked}/{stage.items.length}
                     </span>
-                  </label>
-                ))}
-                {stage.auditPrompt ? (
-                  <div className="audit-block">
-                    <div className="audit-head">
-                      <strong>自查提示词</strong>
-                      <CopyButton text={stage.auditPrompt} label="复制自查提示词" className="btn" />
-                    </div>
-                    <pre className="audit-prompt">{stage.auditPrompt}</pre>
                   </div>
-                ) : null}
-              </section>
-            ))}
+                  <p className="stage-when">{stage.when}</p>
+                  {stage.items.map((item) => {
+                    const isChecked = checked.has(item.id)
+                    return (
+                      <label
+                        key={item.id}
+                        className={`check-item${isChecked ? ' checked' : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggle(item.id)}
+                        />
+                        <span>
+                          <strong>{item.title}</strong>
+                          <div className="check-pitfall">{item.pitfall}</div>
+                          <div className="ou-chip-row">
+                            {item.terms.map((id) => {
+                              const term = byId.get(id)
+                              return (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  className="chip"
+                                  onClick={() => onOpenEntry(id)}
+                                >
+                                  {term?.en ?? id}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </span>
+                      </label>
+                    )
+                  })}
+                  {stage.auditPrompt ? (
+                    <div className="audit-block">
+                      <div className="audit-head">
+                        <span className="ou-section-label">自查提示词</span>
+                        <CopyButton
+                          text={stage.auditPrompt}
+                          label="复制自查提示词"
+                          className="btn"
+                        />
+                      </div>
+                      <pre className="audit-prompt">{stage.auditPrompt}</pre>
+                    </div>
+                  ) : null}
+                </section>
+              )
+            })}
           </div>
-        </>
+        </div>
       ) : null}
 
       {tab === 'prompts' ? (
         <div className="symptom-grid">
           {xPrompts.map((xp) => (
             <article key={xp.id} className="x-card">
-              <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>{xp.title}</h3>
-              <div style={{ color: 'var(--muted)', fontSize: 12, marginBottom: 8 }}>
+              <h3>{xp.title}</h3>
+              <div className="x-card-meta">
                 {xp.category}
                 {xp.handle ? ` · ${xp.handle}` : ''}
                 {xp.date ? ` · ${xp.date}` : ''}
               </div>
-              <p style={{ margin: '0 0 10px', fontSize: 13 }}>{xp.takeaway || xp.excerpt}</p>
-              <div className="ask-row">
+              <p>{xp.takeaway || xp.excerpt}</p>
+              <div className="ask-row x-card-foot">
                 {xp.url ? (
-                  <a className="btn" href={xp.url} target="_blank" rel="noreferrer">
+                  <a className="btn ghost" href={xp.url} target="_blank" rel="noreferrer">
                     查看原帖
                   </a>
                 ) : null}
@@ -222,29 +223,16 @@ export function RadarMode({
   )
 }
 
-function SymptomCard({
+function SymptomCardView({
   symptom,
   byId,
-  onOpenEntry,
 }: {
   symptom: VibeSymptom
   byId: Map<string, Entry>
-  onOpenEntry: (id: string) => void
 }) {
-  const program = useMemo(() => {
-    const labels = symptom.terms.map((id) => {
-      const term = byId.get(id)
-      return { id, label: term?.en ?? id }
-    })
-    // Prefer host-resolved labels inside the Lang program
-    void labels
-    return buildSymptomProgram({
-      ...symptom,
-      terms: symptom.terms,
-    })
-  }, [symptom, byId])
+  const program = useMemo(() => buildSymptomProgram(symptom, byId), [symptom, byId])
   return (
-    <article className="symptom-card">
+    <div className="symptom-card-host">
       <Renderer
         response={program}
         library={knownUnknownsLibrary}
@@ -253,19 +241,6 @@ function SymptomCard({
           void handleDomainAction(e)
         }}
       />
-      <div className="ask-row" style={{ marginTop: 10 }}>
-        <CopyButton text={symptom.fixPrompt} label="复制修复提示词" className="btn primary" />
-      </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-        {symptom.terms.map((id) => {
-          const term = byId.get(id)
-          return (
-            <button key={id} type="button" className="chip" onClick={() => onOpenEntry(id)}>
-              {term?.en ?? id}
-            </button>
-          )
-        })}
-      </div>
-    </article>
+    </div>
   )
 }

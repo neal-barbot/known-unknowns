@@ -429,6 +429,9 @@ const SANDBOX_BASE_CSS = '<style id="sandbox-base">'
  + '</style>';
 let sandboxCodeOpen=false;
 const sandboxEdits=new Map();
+const SANDBOX_STORAGE_GUARD =
+  '<script>(function(){try{void localStorage.length}catch(e){var mem={},stub={getItem:function(k){return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null},setItem:function(k,v){mem[k]=String(v)},removeItem:function(k){delete mem[k]},clear:function(){mem={}},key:function(i){return Object.keys(mem)[i]||null}};Object.defineProperty(stub,"length",{get:function(){return Object.keys(mem).length}});try{Object.defineProperty(window,"localStorage",{value:stub,configurable:true})}catch(_e){window.localStorage=stub}}}())</script>';
+
 function sandboxDoc(code,night){
  let html=String(code||'');
  if(/<html[\s>]/i.test(html)){
@@ -438,10 +441,10 @@ function sandboxDoc(code,night){
    else attrs+=' class="night"';
    return '<html'+attrs+'>';
   });
-  if(/<head[\s>]/i.test(html))html=html.replace(/<head([^>]*)>/i,'<head$1>'+SANDBOX_BASE_CSS);
-  else html=html.replace(/<html[^>]*>/i,m=>m+'<head>'+SANDBOX_BASE_CSS+'</head>');
+  if(/<head[\s>]/i.test(html))html=html.replace(/<head([^>]*)>/i,'<head$1>'+SANDBOX_BASE_CSS+SANDBOX_STORAGE_GUARD);
+  else html=html.replace(/<html[^>]*>/i,m=>m+'<head>'+SANDBOX_BASE_CSS+SANDBOX_STORAGE_GUARD+'</head>');
  }else{
-  html='<!doctype html><html'+(night?' class="night"':'')+'><head>'+SANDBOX_BASE_CSS+'</head><body>'+html+'</body></html>';
+  html='<!doctype html><html'+(night?' class="night"':'')+'><head>'+SANDBOX_BASE_CSS+SANDBOX_STORAGE_GUARD+'</head><body>'+html+'</body></html>';
  }
  return html;
 }

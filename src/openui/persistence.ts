@@ -1,9 +1,6 @@
-const PROGRAM_KEY = 'ou_workbench_program_v1'
-const STATE_KEY = 'ou_workbench_state_v1'
-const PRESET_KEY = 'ou_workbench_preset_v1'
-const BYOK_KEY = 'ou_byok'
-const BASE_KEY = 'ou_base'
-const MODEL_KEY = 'ou_model'
+const PROGRAM_KEY = 'ou_workbench_program_v2'
+const STATE_KEY = 'ou_workbench_state_v2'
+const PRESET_KEY = 'ou_workbench_preset_v2'
 
 export function loadWorkbenchProgram(fallback: string): string {
   try {
@@ -42,22 +39,4 @@ export function loadWorkbenchPresetId(fallback: string): string {
 
 export function saveWorkbenchPresetId(id: string) {
   localStorage.setItem(PRESET_KEY, id)
-}
-
-export function loadByokConfig() {
-  return {
-    apiKey: localStorage.getItem(BYOK_KEY) || '',
-    baseUrl: localStorage.getItem(BASE_KEY) || 'https://api.openai.com/v1',
-    model: localStorage.getItem(MODEL_KEY) || 'gpt-4o-mini',
-  }
-}
-
-export function saveByokConfig(cfg: {
-  apiKey: string
-  baseUrl: string
-  model: string
-}) {
-  localStorage.setItem(BYOK_KEY, cfg.apiKey)
-  localStorage.setItem(BASE_KEY, cfg.baseUrl)
-  localStorage.setItem(MODEL_KEY, cfg.model)
 }

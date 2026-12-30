@@ -4,7 +4,7 @@ import {
   useTriggerAction,
 } from '@openuidev/react-lang'
 import { z } from 'zod/v4'
-import { getHostHandlers } from '../host'
+import { formatTermLabel, getHostHandlers } from '../host'
 
 export const TermCompareCard = defineComponent({
   name: 'TermCompareCard',
@@ -109,22 +109,26 @@ export const TermCompareCard = defineComponent({
           <div className="ou-related-row">
             <strong>相关术语</strong>
             <div className="ou-chip-row">
-              {related.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  className="chip"
-                  onClick={() => {
-                    if (props.onRelated) {
-                      void triggerAction(r.label, undefined, props.onRelated)
-                      return
-                    }
-                    getHostHandlers().onOpenTerm?.(r.id)
-                  }}
-                >
-                  {r.label}
-                </button>
-              ))}
+              {related.map((r) => {
+                const label =
+                  r.label && r.label !== r.id ? r.label : formatTermLabel(r.id)
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className="chip"
+                    onClick={() => {
+                      if (props.onRelated) {
+                        void triggerAction(label, undefined, props.onRelated)
+                        return
+                      }
+                      getHostHandlers().onOpenTerm?.(r.id)
+                    }}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
             </div>
           </div>
         ) : null}

@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { Database, Entry, TopicSection } from '../../types/database'
@@ -21,6 +21,20 @@ function flattenTopics(sections: TopicSection[]) {
       ids,
     })),
   )
+}
+
+function useIsMobile(breakpoint = 760) {
+  const [mobile, setMobile] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(`(max-width: ${breakpoint}px)`).matches,
+  )
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`)
+    const onChange = () => setMobile(mq.matches)
+    onChange()
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [breakpoint])
+  return mobile
 }
 
 export function DictionaryMode({
@@ -46,8 +60,10 @@ export function DictionaryMode({
   const [group, setGroup] = useState<number | null>(null)
   const [sourceId, setSourceId] = useState<string | null>(null)
   const [topic, setTopic] = useState<TopicKey | null>(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const isMobile = useIsMobile()
 
   const topics = useMemo(() => flattenTopics(data.topics ?? []), [data.topics])
   const topicIds = useMemo(() => {
@@ -72,6 +88,10 @@ export function DictionaryMode({
     ? filtered.find((e) => e.id === selectedId)
     : undefined
   const selected = selectedInFilter ?? filtered[0]
+
+  const activeFilterCount = [group != null, category != null, topic != null, sourceId != null].filter(
+    Boolean,
+  ).length
 
   useEffect(() => {
     if (filtered[0] && (!selectedId || !filtered.some((e) => e.id === selectedId))) {
@@ -112,6 +132,8 @@ export function DictionaryMode({
       ? data.categories.flatMap(([, cats]) => cats)
       : data.categories[group]?.[1] ?? []
 
+  const showFilters = !isMobile || filtersOpen
+
   return (
     <div className="dict-layout">
       <aside className="dict-sidebar">
@@ -122,103 +144,90 @@ export function DictionaryMode({
               ref={inputRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜索术语（/ 或 ⌘K）"
+              placeholder={isMobile ? '搜索术语' : '搜索术语（/ 或 ⌘K）'}
               aria-label="搜索术语"
             />
           </div>
-        </div>
-        <div className="filter-row" aria-label="分组">
-          <button
-            type="button"
-            className="chip"
-            aria-pressed={group == null}
-            onClick={() => {
-              setGroup(null)
-              setCategory(null)
-            }}
-          >
-            全部
-          </button>
-          {groupLabels.map((name, i) => (
+          {isMobile ? (
             <button
-              key={name}
               type="button"
-              className="chip"
-              aria-pressed={group === i}
-              onClick={() => {
-                setGroup(i)
-                setCategory(null)
-              }}
+              className="btn filter-toggle"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((v) => !v)}
             >
-              {name}
+              筛选{activeFilterCount ? ` · ${activeFilterCount}` : ''}
+              <ChevronDown size={14} data-open={filtersOpen ? 'true' : 'false'} />
             </button>
-          ))}
+          ) : null}
         </div>
-        <div className="filter-row" aria-label="分类">
-          <button
-            type="button"
-            className="chip"
-            aria-pressed={category == null}
-            onClick={() => setCategory(null)}
-          >
-            全部分类
-          </button>
-          {catsForGroup.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              className="chip"
-              aria-pressed={category === cat}
-              onClick={() => setCategory(cat)}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-        <div className="filter-row" aria-label="开发专题">
-          <button
-            type="button"
-            className="chip"
-            aria-pressed={topic == null}
-            onClick={() => setTopic(null)}
-          >
-            全部专题
-          </button>
-          {topics.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              className="chip"
-              aria-pressed={topic === t.key}
-              title={`${t.section} · ${t.name}`}
-              onClick={() => setTopic(t.key)}
-            >
-              {t.name}
-            </button>
-          ))}
-        </div>
-        <div className="filter-row" aria-label="资料来源">
-          <button
-            type="button"
-            className="chip"
-            aria-pressed={sourceId == null}
-            onClick={() => setSourceId(null)}
-          >
-            全部来源
-          </button>
-          {data.sources.map((source) => (
-            <button
-              key={source.id}
-              type="button"
-              className="chip"
-              aria-pressed={sourceId === source.id}
-              title={`${source.name} · ${source.license}`}
-              onClick={() => setSourceId(source.id)}
-            >
-              {source.name.replace(/ · .*$/, '')}
-            </button>
-          ))}
-        </div>
+
+        {showFilters ? (
+          <div className="dict-filters">
+            <div className="filter-selects">
+              <label className="filter-select">
+                <span>分组</span>
+                <select
+                  value={group == null ? '' : String(group)}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    setGroup(v === '' ? null : Number(v))
+                    setCategory(null)
+                  }}
+                >
+                  <option value="">全部</option>
+                  {groupLabels.map((name, i) => (
+                    <option key={name} value={i}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="filter-select">
+                <span>分类</span>
+                <select
+                  value={category ?? ''}
+                  onChange={(e) => setCategory(e.target.value || null)}
+                >
+                  <option value="">全部分类</option>
+                  {catsForGroup.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="filter-select">
+                <span>专题</span>
+                <select
+                  value={topic ?? ''}
+                  onChange={(e) => setTopic(e.target.value || null)}
+                >
+                  <option value="">全部专题</option>
+                  {topics.map((t) => (
+                    <option key={t.key} value={t.key}>
+                      {t.section} · {t.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="filter-select">
+                <span>来源</span>
+                <select
+                  value={sourceId ?? ''}
+                  onChange={(e) => setSourceId(e.target.value || null)}
+                >
+                  <option value="">全部来源</option>
+                  {data.sources.map((source) => (
+                    <option key={source.id} value={source.id}>
+                      {source.name.replace(/ · .*$/, '')}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
+        ) : null}
+
         <div className="entry-list" ref={listRef}>
           <div
             style={{
@@ -229,6 +238,7 @@ export function DictionaryMode({
           >
             {virtualizer.getVirtualItems().map((item) => {
               const entry = filtered[item.index]
+              const showZh = entry.zh && entry.zh.toLowerCase() !== entry.en.toLowerCase()
               return (
                 <div
                   key={entry.id}
@@ -250,11 +260,11 @@ export function DictionaryMode({
                   >
                     <div className="en">
                       {entry.en}
-                      {entry.zh && entry.zh !== entry.en ? ` · ${entry.zh}` : ''}
+                      {showZh ? <span className="zh"> · {entry.zh}</span> : null}
                     </div>
                     <div className="meta">
-                      <span>{entry.cat}</span>
-                      <span>{entry.brief}</span>
+                      <span className="meta-cat">{entry.cat}</span>
+                      <span className="meta-brief">{entry.brief}</span>
                     </div>
                   </button>
                 </div>
@@ -278,7 +288,7 @@ export function DictionaryMode({
               >
                 打开灵感画廊演示
               </button>
-              <span style={{ color: 'var(--muted)', fontSize: 12 }}>
+              <span className="reader-count">
                 {filtered.length.toLocaleString()} 条结果
               </span>
             </div>

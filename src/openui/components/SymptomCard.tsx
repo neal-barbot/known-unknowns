@@ -51,20 +51,22 @@ export const SymptomCard = defineComponent({
     }
 
     return (
-      <article className="ou-symptom-card" {...bindSource?.()}>
+      <article className="ou-symptom-card symptom-card" {...bindSource?.()}>
         <header>
           <h3 {...bindSource?.('symptom')}>{symptom}</h3>
-          <div className="ou-term-card-cat" {...bindSource?.('category')}>
-            {category}
-          </div>
+          {category ? (
+            <div className="ou-section-label" {...bindSource?.('category')}>
+              {category}
+            </div>
+          ) : null}
         </header>
         <div className="ou-symptom-why">
-          <strong>为什么会这样</strong>
+          <span className="ou-section-label">为什么会这样</span>
           <p {...bindSource?.('why')}>{why || '等待 list_symptoms 结果…'}</p>
         </div>
         <div className="ou-symptom-fix">
           <div className="audit-head">
-            <strong>修复思路</strong>
+            <span className="ou-section-label">修复思路</span>
             <button type="button" className="btn primary" onClick={copyFix} disabled={!fixPrompt}>
               {copied ? '已复制' : '复制修复提示词'}
             </button>
