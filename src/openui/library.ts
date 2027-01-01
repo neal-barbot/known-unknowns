@@ -3,9 +3,12 @@ import { domainActions } from './actions'
 import { domainFunctions } from './functions'
 import { LiveSandbox } from './components/LiveSandbox'
 import { PromptBuilder } from './components/PromptBuilder'
+import { RadarBoard } from './components/RadarBoard'
 import { RadarChecklist } from './components/RadarChecklist'
 import { SymptomCard } from './components/SymptomCard'
+import { SymptomList } from './components/SymptomList'
 import { TermCompareCard } from './components/TermCompareCard'
+import { TermPicker } from './components/TermPicker'
 
 const DOMAIN_SLOTS = ['Card.children', 'SectionItem.content'] as const
 
@@ -19,8 +22,11 @@ export const knownUnknownsLibrary = openuiChatLibrary.extend({
       { component: TermCompareCard, slots: [...DOMAIN_SLOTS] },
       { component: LiveSandbox, slots: [...DOMAIN_SLOTS] },
       { component: SymptomCard, slots: [...DOMAIN_SLOTS] },
+      { component: SymptomList, slots: [...DOMAIN_SLOTS] },
       { component: RadarChecklist, slots: [...DOMAIN_SLOTS] },
+      { component: RadarBoard, slots: [...DOMAIN_SLOTS] },
       { component: PromptBuilder, slots: [...DOMAIN_SLOTS] },
+      { component: TermPicker, slots: [...DOMAIN_SLOTS] },
     ],
   },
   functions: { add: domainFunctions },
@@ -34,15 +40,20 @@ export const domainComponentGroups = [
       'TermCompareCard',
       'LiveSandbox',
       'SymptomCard',
+      'SymptomList',
       'RadarChecklist',
+      'RadarBoard',
       'PromptBuilder',
+      'TermPicker',
     ],
     notes: [
       '- Prefer TermCompareCard for bilingual term explainers with 大白话 vs 专业术语.',
       '- LiveSandbox resolves demos via entryId through demo-engine (flagship + generated).',
-      '- Bind PromptBuilder.framework to $framework so Select/chips update the prompt with zero LLM calls.',
-      '- RadarChecklist pairs with Query("get_stage_radar") + Mutation("toggle_radar_item") or @ToggleRadarItem.',
-      '- Routine filters use $variables + Query(); call the LLM only for new synthesis.',
+      '- Bind PromptBuilder.framework to $framework so chips update the prompt with zero LLM calls.',
+      '- TermPicker updates $termId from search + popular chips.',
+      '- SymptomList renders all Query(list_symptoms).rows.',
+      '- RadarBoard renders every get_stage_radar stage with per-stage counts.',
+      '- Routine filters use $variables + Query(); local CopyText replaces @ToAssistant dead-ends.',
     ],
   },
 ]

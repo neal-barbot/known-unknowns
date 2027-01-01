@@ -4,7 +4,7 @@ const MODES: { id: AppMode; label: string; short: string }[] = [
   { id: 'dict', label: '词典模式', short: '词典' },
   { id: 'gallery', label: '灵感画廊', short: '画廊' },
   { id: 'radar', label: '症状与盲区', short: '症状' },
-  { id: 'workbench', label: 'AI 工作台（OpenUI）', short: '工作台' },
+  { id: 'workbench', label: '交互工作台', short: '工作台' },
 ]
 
 export function ModeSwitch({
@@ -25,6 +25,7 @@ export function ModeSwitch({
           onClick={() => onChange(m.id)}
         >
           <span className="ms-full">{m.label}</span>
+          <span className="ms-short">{m.short}</span>
         </button>
       ))}
     </div>

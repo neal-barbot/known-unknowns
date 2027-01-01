@@ -1,13 +1,14 @@
 import { defineComponent, reactive, useStateField } from '@openuidev/react-lang'
 import { useEffect, useMemo, useState } from 'react'
 import { z } from 'zod/v4'
+import { useHostNight } from '../../hooks/useHostNight'
 import {
   getDemoForEntry,
   sandboxDefaults,
   sandboxDoc,
   sandboxEdits,
 } from '../../lib/demo-engine.js'
-import { getHostEntry, getHostNight } from '../host'
+import { getHostEntry } from '../host'
 
 type Demo = {
   plainCode: string
@@ -16,6 +17,9 @@ type Demo = {
   proLabel?: string
   hint?: string
 }
+
+const DEFAULT_FRAME_H = 420
+const EXPANDED_FRAME_H = 640
 
 export const LiveSandbox = defineComponent({
   name: 'LiveSandbox',
@@ -33,7 +37,7 @@ export const LiveSandbox = defineComponent({
   }),
   component: ({ props, bindSource }) => {
     const entry = getHostEntry(props.entryId)
-    const night = getHostNight()
+    const night = useHostNight()
     const runField = useStateField('runKey', props.runKey ?? 0)
     const runKey = Number(runField.value ?? 0)
 
@@ -45,6 +49,7 @@ export const LiveSandbox = defineComponent({
     const [plain, setPlain] = useState('')
     const [pro, setPro] = useState('')
     const [showCode, setShowCode] = useState(Boolean(props.editable))
+    const [tall, setTall] = useState(false)
 
     useEffect(() => {
       if (!entry || !demo) return
@@ -89,6 +94,7 @@ export const LiveSandbox = defineComponent({
     }
 
     const rerun = () => runField.setValue(runKey + 1)
+    const frameH = tall ? EXPANDED_FRAME_H : DEFAULT_FRAME_H
 
     return (
       <section className="live-sandbox ou-live-sandbox" {...bindSource?.()}>
@@ -107,29 +113,32 @@ export const LiveSandbox = defineComponent({
           <button type="button" className="btn" onClick={reset}>
             重置
           </button>
+          <button type="button" className="btn" onClick={() => setTall((v) => !v)}>
+            {tall ? '收起高度' : '加高预览'}
+          </button>
           {(props.hint || demo.hint) && (
-            <span style={{ color: 'var(--muted)', fontSize: 12 }}>
-              {props.hint || demo.hint}
-            </span>
+            <span className="sandbox-hint">{props.hint || demo.hint}</span>
           )}
         </div>
         <div className="sandbox-grid">
           <SandboxSide
-            key={`plain-${runKey}`}
+            key={`plain-${runKey}-${night ? 'n' : 'd'}`}
             label={props.plainLabel || demo.plainLabel || '大白话 / 仅场景'}
             code={plain}
             night={night}
             showCode={showCode}
             runKey={runKey}
+            height={frameH}
             onChange={(v) => persist('plain', v)}
           />
           <SandboxSide
-            key={`pro-${runKey}`}
+            key={`pro-${runKey}-${night ? 'n' : 'd'}`}
             label={props.proLabel || demo.proLabel || '专业术语'}
             code={pro}
             night={night}
             showCode={showCode}
             runKey={runKey}
+            height={frameH}
             onChange={(v) => persist('pro', v)}
           />
         </div>
@@ -144,6 +153,7 @@ function SandboxSide({
   night,
   showCode,
   runKey,
+  height,
   onChange,
 }: {
   label: string
@@ -151,6 +161,7 @@ function SandboxSide({
   night: boolean
   showCode: boolean
   runKey: number
+  height: number
   onChange: (value: string) => void
 }) {
   const [srcdoc, setSrcdoc] = useState(() => sandboxDoc(code, night))
@@ -166,11 +177,12 @@ function SandboxSide({
     <div className="sandbox-col">
       <div className="sandbox-badge">{label}</div>
       <iframe
-        key={runKey}
+        key={`${runKey}-${night ? 'n' : 'd'}`}
         title={label}
         sandbox="allow-scripts"
         srcDoc={srcdoc}
         data-run-key={runKey}
+        style={{ height }}
       />
       {showCode ? (
         <textarea
@@ -179,6 +191,18 @@ function SandboxSide({
           aria-label={`${label} 代码`}
           value={code}
           onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Tab') return
+            e.preventDefault()
+            const el = e.currentTarget
+            const start = el.selectionStart
+            const end = el.selectionEnd
+            const next = code.slice(0, start) + '  ' + code.slice(end)
+            onChange(next)
+            requestAnimationFrame(() => {
+              el.selectionStart = el.selectionEnd = start + 2
+            })
+          }}
         />
       ) : null}
     </div>

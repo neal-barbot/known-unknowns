@@ -20,7 +20,10 @@ const host: Host = {
   handlers: {},
 }
 
-export function setOpenUIHost( partial: {
+type NightListener = (night: boolean) => void
+const nightListeners = new Set<NightListener>()
+
+export function setOpenUIHost(partial: {
   data?: Database
   byId?: Map<string, Entry>
   night?: boolean
@@ -28,8 +31,18 @@ export function setOpenUIHost( partial: {
 }) {
   if (partial.data) host.data = partial.data
   if (partial.byId) host.byId = partial.byId
-  if (typeof partial.night === 'boolean') host.night = partial.night
+  if (typeof partial.night === 'boolean' && partial.night !== host.night) {
+    host.night = partial.night
+    nightListeners.forEach((fn) => fn(host.night))
+  } else if (typeof partial.night === 'boolean') {
+    host.night = partial.night
+  }
   if (partial.handlers) host.handlers = { ...host.handlers, ...partial.handlers }
+}
+
+export function subscribeHostNight(listener: NightListener): () => void {
+  nightListeners.add(listener)
+  return () => nightListeners.delete(listener)
 }
 
 export function getHostData(): Database | null {
@@ -50,4 +63,14 @@ export function getHostNight(): boolean {
 
 export function getHostHandlers(): OpenUIHostHandlers {
   return host.handlers
+}
+
+/** Resolve a term id to a bilingual display label. */
+export function formatTermLabel(id: string): string {
+  const entry = host.byId.get(id)
+  if (!entry) return id
+  if (entry.zh && entry.zh.toLowerCase() !== entry.en.toLowerCase()) {
+    return `${entry.en} · ${entry.zh}`
+  }
+  return entry.en
 }

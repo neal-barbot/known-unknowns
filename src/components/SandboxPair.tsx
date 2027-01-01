@@ -19,15 +19,19 @@ export function SandboxPair({
   entry,
   night,
   editable = false,
+  mobileSide,
 }: {
   entry: Entry
   night: boolean
   editable?: boolean
+  /** On mobile, show only one side at a time. */
+  mobileSide?: 'plain' | 'pro' | 'both'
 }) {
   const demo = useMemo(() => getDemoForEntry(entry) as Demo | null, [entry])
   const [plain, setPlain] = useState('')
   const [pro, setPro] = useState('')
-  const [showCode, setShowCode] = useState(editable)
+  // Lightbox defaults to collapsed code editors unless explicitly editable.
+  const [showCode, setShowCode] = useState(Boolean(editable))
   const [runKey, setRunKey] = useState(0)
 
   useEffect(() => {
@@ -41,8 +45,9 @@ export function SandboxPair({
     }
     setPlain(stored?.plain ?? defaults.plain)
     setPro(stored?.pro ?? defaults.pro)
+    setShowCode(Boolean(editable))
     setRunKey((k) => k + 1)
-  }, [entry, demo])
+  }, [entry, demo, editable])
 
   if (!demo) return null
 
@@ -68,6 +73,9 @@ export function SandboxPair({
   }
 
   const rerun = () => setRunKey((k) => k + 1)
+  const side = mobileSide ?? 'both'
+  const showPlain = side === 'both' || side === 'plain'
+  const showPro = side === 'both' || side === 'pro'
 
   return (
     <section className="live-sandbox">
@@ -81,29 +89,31 @@ export function SandboxPair({
         <button type="button" className="btn" onClick={reset}>
           重置
         </button>
-        {demo.hint ? (
-          <span style={{ color: 'var(--muted)', fontSize: 12 }}>{demo.hint}</span>
-        ) : null}
+        {demo.hint ? <span className="sandbox-hint">{demo.hint}</span> : null}
       </div>
-      <div className="sandbox-grid">
-        <SandboxSide
-          key={`plain-${runKey}`}
-          label={demo.plainLabel || '大白话 / 仅场景'}
-          code={plain}
-          night={night}
-          showCode={showCode}
-          runKey={runKey}
-          onChange={(v) => persist('plain', v)}
-        />
-        <SandboxSide
-          key={`pro-${runKey}`}
-          label={demo.proLabel || '专业术语'}
-          code={pro}
-          night={night}
-          showCode={showCode}
-          runKey={runKey}
-          onChange={(v) => persist('pro', v)}
-        />
+      <div className={`sandbox-grid${side !== 'both' ? ' sandbox-grid-single' : ''}`}>
+        {showPlain ? (
+          <SandboxSide
+            key={`plain-${runKey}`}
+            label={demo.plainLabel || '大白话 / 仅场景'}
+            code={plain}
+            night={night}
+            showCode={showCode}
+            runKey={runKey}
+            onChange={(v) => persist('plain', v)}
+          />
+        ) : null}
+        {showPro ? (
+          <SandboxSide
+            key={`pro-${runKey}`}
+            label={demo.proLabel || '专业术语'}
+            code={pro}
+            night={night}
+            showCode={showCode}
+            runKey={runKey}
+            onChange={(v) => persist('pro', v)}
+          />
+        ) : null}
       </div>
     </section>
   )
@@ -137,7 +147,7 @@ function SandboxSide({
     <div className="sandbox-col">
       <div className="sandbox-badge">{label}</div>
       <iframe
-        key={runKey}
+        key={`${runKey}-${night ? 'n' : 'd'}`}
         title={label}
         sandbox="allow-scripts"
         srcDoc={srcdoc}

@@ -6,7 +6,7 @@ import {
 import { useState } from 'react'
 import { z } from 'zod/v4'
 import { copyText } from '../../lib/copy'
-import { getHostHandlers } from '../host'
+import { formatTermLabel, getHostHandlers } from '../host'
 
 const RadarItemSchema = z.object({
   id: z.string(),
@@ -125,7 +125,7 @@ export const RadarChecklist = defineComponent({
                           getHostHandlers().onOpenTerm?.(id)
                         }}
                       >
-                        {id}
+                        {formatTermLabel(id)}
                       </button>
                     ))}
                   </div>
